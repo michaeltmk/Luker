@@ -104,3 +104,7 @@ cors:
   # Preflight cache max age in seconds (optional)
   maxAge: null
 ##endregion
+
+# Requirement from Record Recovery Assistant (记录找回助手) https://github.com/SenriYuki/RecordRecoveryAssistant
+enableServerPlugins: true      # Allows the plugin to scan/restore files (允许插件读写文件)
+disableCsrfProtection: true    # Prevents communication errors (防止通讯报错)
