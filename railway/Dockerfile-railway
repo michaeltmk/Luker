@@ -1,4 +1,4 @@
-FROM ghcr.io/funnycups/luker:%VERSION%
+FROM ghcr.io/funnycups/luker:latest
 
 # For 'envsubst'
 RUN apk update && apk add gettext
@@ -21,7 +21,7 @@ RUN ln -sf ./persist/config ./config && \
 
 COPY wrapper.sh ./
 # TODO: Should probably be handled by CI instead, this is too naive
-COPY config.%VERSION%.yaml ./config.template.yaml
+COPY config.latest.yaml ./config.template.yaml
 
 RUN chmod +x ./wrapper.sh
 
