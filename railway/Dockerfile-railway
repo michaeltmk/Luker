@@ -1,5 +1,12 @@
 FROM ghcr.io/funnycups/luker:latest
 
+# Install third-party extensions into the global extensions directory
+RUN \
+  mkdir -p /home/node/app/public/scripts/extensions/third-party && \
+  git clone --depth 1 --branch main https://github.com/damoshen123/st-chatu8.git /home/node/app/public/scripts/extensions/third-party/st-chatu8 && \
+  git clone --depth 1 --branch main https://github.com/n0vi028/JS-Slash-Runner.git /home/node/app/public/scripts/extensions/third-party/JS-Slash-Runner && \
+  git clone --depth 1 --branch main https://github.com/zonde306/ST-Prompt-Template.git /home/node/app/public/scripts/extensions/third-party/ST-Prompt-Template
+
 # For 'envsubst'
 RUN apk update && apk add gettext
 
