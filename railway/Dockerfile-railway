@@ -1,0 +1,38 @@
+FROM ghcr.io/funnycups/luker:latest
+
+# Install third-party extensions into the global extensions directory
+RUN \
+  mkdir -p /home/node/app/public/scripts/extensions/third-party && \
+  git clone --depth 1 --branch main https://github.com/damoshen123/st-chatu8.git /home/node/app/public/scripts/extensions/third-party/st-chatu8 && \
+  git clone --depth 1 --branch main https://github.com/n0vi028/JS-Slash-Runner.git /home/node/app/public/scripts/extensions/third-party/JS-Slash-Runner && \
+  git clone --depth 1 --branch main https://github.com/zonde306/ST-Prompt-Template.git /home/node/app/public/scripts/extensions/third-party/ST-Prompt-Template
+
+# For 'envsubst'
+RUN apk update && apk add gettext
+
+# You can only attach one volume to each services in Railway
+# Volume should target '/home/node/app/persist'
+RUN mkdir ./persist
+
+# ST already created these directories, causing issues when trying to create symlink
+# The moved directories will also be used by wrapper.sh later on to fill up
+# ./persist directory with default files
+RUN mv ./config ./_config || mkdir ./_config && \
+	mv ./data ./_data || mkdir ./_data && \
+	mv ./plugins ./_plugins || mkdir ./_plugins
+
+# Move data directories to persist dir
+RUN ln -sf ./persist/config ./config && \
+	ln -sf ./persist/data ./data && \
+	ln -sf ./persist/plugins ./plugins
+
+COPY railway/wrapper.sh ./
+# TODO: Should probably be handled by CI instead, this is too naive
+COPY railway/config.latest.yaml ./config.template.yaml
+
+RUN chmod +x ./wrapper.sh
+
+ENTRYPOINT ["./wrapper.sh"]
+
+HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
+	CMD curl -f http://localhost:8000/ || exit 1
