@@ -1,5 +1,8 @@
 FROM ghcr.io/funnycups/luker:latest
 
+# Install the chat backup watcher into the application image
+COPY scripts/watch-persistent.mjs ./watch-persistent.mjs
+
 # Install third-party extensions into the global extensions directory
 RUN \
   mkdir -p /home/node/app/public/scripts/extensions/third-party && \
