@@ -6,9 +6,8 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PERSIST_ROOT = path.join(ROOT, 'persist');
 const DATA_ROOT = path.join(PERSIST_ROOT, 'data');
-const CHAT_DIRECTORY = path.join(DATA_ROOT, 'default-user', 'chats');
-const CHAT_RELATIVE_PATH = path.join('data', 'default-user', 'chats');
-const GIT_PATH = `${CHAT_RELATIVE_PATH}/`;
+const CHAT_DIRECTORIES = ['chats', 'group chats'];
+const GIT_PATHS = ['data/*/chats/', 'data/*/group chats/'];
 const POLL_INTERVAL_MS = 1000;
 const QUIET_PERIOD_MS = 2000;
 
@@ -63,7 +62,28 @@ async function getSnapshot() {
         }
     }
 
-    await visitChatDirectory(CHAT_DIRECTORY, CHAT_RELATIVE_PATH);
+    let users;
+    try {
+        users = await readdir(DATA_ROOT, { withFileTypes: true });
+    } catch (error) {
+        if (error.code === 'ENOENT') {
+            return '';
+        }
+        throw error;
+    }
+
+    for (const user of users) {
+        if (!user.isDirectory()) {
+            continue;
+        }
+
+        for (const directory of CHAT_DIRECTORIES) {
+            await visitChatDirectory(
+                path.join(DATA_ROOT, user.name, directory),
+                path.join('data', user.name, directory),
+            );
+        }
+    }
 
     return entries.sort().join('\n');
 }
@@ -86,7 +106,7 @@ function hasPendingChanges() {
         '--porcelain=v1',
         '--untracked-files=all',
         '--',
-        GIT_PATH,
+        ...GIT_PATHS,
     ], {
         cwd: PERSIST_ROOT,
         encoding: 'utf8',
@@ -95,7 +115,7 @@ function hasPendingChanges() {
 }
 
 function commitChanges() {
-    execFileSync('git', ['add', '--all', '--', GIT_PATH], {
+    execFileSync('git', ['add', '--all', '--', ...GIT_PATHS], {
         cwd: PERSIST_ROOT,
         stdio: 'inherit',
     });
@@ -106,7 +126,7 @@ function commitChanges() {
         '-m',
         `Auto-backup chat files (${new Date().toISOString()})`,
         '--',
-        GIT_PATH,
+        ...GIT_PATHS,
     ], {
         cwd: PERSIST_ROOT,
         stdio: 'inherit',
@@ -120,7 +140,7 @@ async function main() {
     let previousSnapshot = await getSnapshot();
     let lastChangeAt = hasPendingChanges() ? Date.now() : null;
 
-    console.log(`Watching ${CHAT_DIRECTORY} for changes. Press Ctrl+C to stop.`);
+    console.log(`Watching user chat directories under ${DATA_ROOT}. Press Ctrl+C to stop.`);
 
     while (true) {
         await sleep(POLL_INTERVAL_MS);
