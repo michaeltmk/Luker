@@ -20,4 +20,21 @@ envsubst < ./config.template.yaml > ./persist/config/config.yaml
 #     envsubst < ./config.template.yaml > ./persist/config/config.yaml
 # fi
 
-tini -- ./docker-entrypoint.sh
+node ./watch-persistent.mjs &
+watcher_pid=$!
+tini -- ./docker-entrypoint.sh &
+app_pid=$!
+
+stop_children() {
+  kill "$watcher_pid" "$app_pid" 2>/dev/null || true
+  wait "$watcher_pid" 2>/dev/null || true
+  wait "$app_pid" 2>/dev/null || true
+}
+
+trap stop_children INT TERM
+
+wait "$app_pid"
+app_status=$?
+kill "$watcher_pid" 2>/dev/null || true
+wait "$watcher_pid" 2>/dev/null || true
+exit "$app_status"
