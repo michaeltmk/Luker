@@ -1,4 +1,4 @@
-FROM ghcr.io/funnycups/luker:latest
+FROM ghcr.io/funnycups/luker:v2.11.0-beta.1
 
 # Install the chat backup watcher into the application image
 COPY scripts/watch-persistent.mjs ./watch-persistent.mjs
